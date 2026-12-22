@@ -37,6 +37,10 @@ Plays local files, online video via **yt-dlp**, music with three live visualizer
 
 ## Video
 
+<p align="center">
+  <img src="assets/screenshot-video.png" width="900" alt="PlayFrame video player with frosted-glass Picture and Sound panel, skip OSD, and playback controls" />
+</p>
+
 - **Seek-bar hover timestamp tooltip** and skip OSD (`+5 sec | 01:02 / 03:21`)
 - **Picture & Sound panel (`E`)**: live brightness, contrast, saturation, and warmth sliders plus horizontal mirroring
 - **A–B repeat loop** (`A` / `B`) and **Save Clip** — exports just the marked A–B segment using lossless `ffmpeg -c copy`
@@ -46,18 +50,31 @@ Plays local files, online video via **yt-dlp**, music with three live visualizer
 
 ## Music
 
+<p align="center">
+  <img src="assets/screenshot-music.png" width="900" alt="PlayFrame music player with live Circle visualizer and style switcher" />
+</p>
+
 - **Three live visualizers** drawn straight from the audio stream: **Bars**, **Wave**, and **Circle**
 - Smooth seeking, speed control, loop, shuffle, mute, and queue playback
 - Auto-plays through your Up Next queue
 
 ## Pictures
 
+<p align="center">
+  <img src="assets/screenshot-photo.png" width="900" alt="PlayFrame photo viewer with resolution readout, rotate, mirror, zoom, and side navigation arrows" />
+</p>
+
 - **Smooth wheel zoom** (`0.4×`–`6×`), drag-to-pan, and double-click to toggle Fit / zoom
 - **Rotate 90° (`R`)**, **Mirror horizontally**, and live **Picture & Sound** sliders
 - **Natural resolution readout** in the header (`4096 × 2519 · 667 KB`)
 - Side navigation arrows (`‹` / `›`) and keyboard stepping (`[` / `]`) through the library
 
-## Queue & Library
+## Queue & Online Video (`yt-dlp`)
+
+<p align="center">
+  <img src="assets/screenshot-queue.png" width="49%" alt="PlayFrame Up Next Queue drawer" />
+  <img src="assets/screenshot-ytdlp.png" width="49%" alt="PlayFrame online URL streaming and download modal using yt-dlp" />
+</p>
 
 - Instant live search (`/`) across filenames and folder paths
 - Sidebar views: **All Media**, **Videos**, **Audio**, **Photos**, **Favorites**, **Large (>50 MB)**, and **Recently Played**
