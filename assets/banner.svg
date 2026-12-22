@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090c14"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#081224"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="80%" cy="30%" r="55%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#glow)"/>
+  <rect x="1" y="1" width="1278" height="318" rx="17" fill="none" stroke="rgba(255,255,255,0.1)"/>
+
+  <!-- Logo icon -->
+  <rect x="86" y="88" width="92" height="92" rx="22" fill="url(#accent)"/>
+  <polygon points="122,114 122,154 156,134" fill="#ffffff"/>
+
+  <!-- Wordmark -->
+  <text x="206" y="138" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="64" font-weight="800" fill="#f1f5f9" letter-spacing="-1.5">PlayFrame</text>
+  <text x="208" y="176" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="22" font-weight="400" fill="#94a3b8">Zero-dependency local media player &amp; sub-200 ms parallel library scanner in Rust</text>
+
+  <!-- Feature pills -->
+  <g transform="translate(86, 222)" font-family="Consolas, JetBrains Mono, monospace" font-size="15">
+    <rect x="0" y="0" width="166" height="38" rx="19" fill="rgba(56,189,248,0.12)" stroke="rgba(56,189,248,0.35)"/>
+    <text x="83" y="24" text-anchor="middle" fill="#bae6fd">~450 KB binary</text>
+
+    <rect x="182" y="0" width="176" height="38" rx="19" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.35)"/>
+    <text x="270" y="24" text-anchor="middle" fill="#6ee7b7">~130 ms scan</text>
+
+    <rect x="374" y="0" width="180" height="38" rx="19" fill="rgba(37,99,235,0.16)" stroke="rgba(59,130,246,0.4)"/>
+    <text x="464" y="24" text-anchor="middle" fill="#bfdbfe">0 external crates</text>
+
+    <rect x="570" y="0" width="212" height="38" rx="19" fill="rgba(139,92,246,0.14)" stroke="rgba(139,92,246,0.35)"/>
+    <text x="676" y="24" text-anchor="middle" fill="#ddd6fe">FFmpeg live transcode</text>
+
+    <rect x="798" y="0" width="168" height="38" rx="19" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.35)"/>
+    <text x="882" y="24" text-anchor="middle" fill="#fde68a">~12 MB RAM</text>
+  </g>
+</svg>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlayFrame — Fast Local Media Player</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="/assets/icon.svg" class="logo-img" width="32" height="32" alt="PlayFrame icon" />
+        <div>
+          <div class="brand-name">PlayFrame</div>
+          <div class="brand-meta" id="scanBadge">indexing…</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="navFilters">
+        <button class="nav-item active" data-kind="all"><span>All Media</span><em id="cntAll">0</em></button>
+        <button class="nav-item" data-kind="video"><span>Videos</span><em id="cntVideo">0</em></button>
+        <button class="nav-item" data-kind="audio"><span>Audio</span><em id="cntAudio">0</em></button>
+        <button class="nav-item" data-kind="image"><span>Photos</span><em id="cntImage">0</em></button>
+        <div class="nav-sep"></div>
+        <button class="nav-item" data-kind="fav"><span>Favorites</span><em id="cntFav">0</em></button>
+        <button class="nav-item" data-kind="large"><span>Large (&gt;50 MB)</span></button>
+        <button class="nav-item" data-kind="recent"><span>Recently Played</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-block" id="btnFolders">Manage Folders</button>
+        <button class="btn btn-block btn-ghost" id="btnShortcuts">Shortcuts (?)</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <header class="topbar">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="Search files or folders…  (/)" autocomplete="off" />
+          <button id="btnClearSearch" class="icon-x hidden" title="Clear">✕</button>
+        </div>
+
+        <div class="topbar-right">
+          <select id="sortSelect" class="select">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="largest">Largest</option>
+            <option value="smallest">Smallest</option>
+            <option value="name">Name A–Z</option>
+          </select>
+          <button class="btn" id="btnOnline" title="Play or download online URL via yt-dlp">URL / yt-dlp</button>
+          <button class="btn" id="btnViewMode" title="Toggle Grid / List">List</button>
+          <button class="btn" id="btnQueueToggle" title="Queue (Q)">Queue <span id="queueCount">0</span></button>
+          <button class="btn btn-primary" id="btnRescan" title="Rescan folders">Rescan</button>
+        </div>
+      </header>
+
+      <div class="content-wrap">
+        <main class="library-wrap" id="libraryWrap">
+          <div id="library" class="grid"></div>
+          <div id="loadMoreWrap" class="load-more hidden">
+            <button class="btn" id="btnLoadMore">Load more</button>
+          </div>
+        </main>
+
+        <!-- Queue Drawer -->
+        <aside class="queue-drawer hidden" id="queueDrawer">
+          <div class="queue-head">
+            <strong>Up Next Queue</strong>
+            <div class="queue-head-btns">
+              <button class="btn btn-sm btn-ghost" id="btnQueueClear">Clear</button>
+              <button class="btn btn-sm btn-ghost" id="btnQueueClose">✕</button>
+            </div>
+          </div>
+          <div id="queueList" class="queue-list"></div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Player Stage -->
+    <section class="stage hidden" id="stage">
+      <div class="stage-head">
+        <div class="stage-info">
+          <div class="stage-title" id="stageTitle">—</div>
+          <div class="stage-sub mono" id="stagePath"></div>
+        </div>
+        <div class="stage-actions">
+          <button class="btn btn-sm" id="btnFav" title="Favorite (H)">♡</button>
+          <button class="btn btn-sm" id="btnAdjust" title="Picture & Sound (E)">Tune</button>
+          <button class="btn btn-sm" id="btnShot" title="Screenshot PNG (S)">Shot</button>
+          <button class="btn btn-sm" id="btnSaveClip" title="Save A-B clip via FFmpeg">Save Clip</button>
+          <button class="btn btn-sm" id="btnMirror" title="Mirror horizontally">Mirror</button>
+          <button class="btn btn-sm" id="btnRotate" title="Rotate 90° (R)">Rotate</button>
+          <button class="btn btn-sm" id="btnZoomReset" title="Reset Zoom / 1:1">100%</button>
+          <button class="btn btn-sm" id="btnFit" title="Fit / Cover">Fit</button>
+          <button class="btn btn-sm" id="btnTranscode" title="FFmpeg live transcode">Transcode</button>
+          <button class="btn btn-sm" id="btnReveal">Explorer</button>
+          <button class="btn btn-sm btn-danger" id="btnTrash">Recycle</button>
+          <button class="btn btn-sm" id="btnCloseStage">Close</button>
+        </div>
+      </div>
+
+      <div class="stage-body" id="stageBody">
+        <button class="side-arrow left" id="btnSidePrev" title="Previous ([)">‹</button>
+        <button class="side-arrow right" id="btnSideNext" title="Next (])">›</button>
+        <div class="osd hidden" id="osdBadge"></div>
+        <video id="videoEl" class="hidden" playsinline></video>
+        <div id="audioWrap" class="audio-wrap hidden">
+          <div class="viz-switch" id="vizSwitch">
+            <button class="chip-viz active" data-viz="bars">Bars</button>
+            <button class="chip-viz" data-viz="wave">Wave</button>
+            <button class="chip-viz" data-viz="circle">Circle</button>
+          </div>
+          <canvas id="vizCanvas" width="760" height="260"></canvas>
+          <div id="audioTitle" class="audio-title"></div>
+          <audio id="audioEl"></audio>
+        </div>
+        <img id="imageEl" class="hidden" alt="" draggable="false" />
+
+        <!-- Picture & Sound frosted panel (E) -->
+        <aside class="adjust-panel hidden" id="adjustPanel">
+          <div class="adj-head">
+            <strong>Picture &amp; Sound</strong>
+            <button class="btn btn-sm btn-ghost" id="btnAdjReset">Reset</button>
+          </div>
+          <label class="adj-row"><span>Brightness</span><input type="range" id="adjBright" min="0.4" max="1.8" step="0.05" value="1" /></label>
+          <label class="adj-row"><span>Contrast</span><input type="range" id="adjContrast" min="0.4" max="2" step="0.05" value="1" /></label>
+          <label class="adj-row"><span>Saturation</span><input type="range" id="adjSat" min="0" max="2.5" step="0.05" value="1" /></label>
+          <label class="adj-row"><span>Warmth (Sepia)</span><input type="range" id="adjWarm" min="0" max="0.8" step="0.05" value="0" /></label>
+        </aside>
+      </div>
+
+      <div class="controls" id="controlsBar">
+        <div class="seek-row">
+          <span class="time mono" id="curTime">00:00</span>
+          <div class="seek-track" id="seekTrack">
+            <div class="seek-tip hidden mono" id="seekTip">00:00</div>
+            <input type="range" id="seekBar" min="0" max="1000" value="0" />
+            <div class="ab-band hidden" id="abBand"></div>
+          </div>
+          <span class="time mono" id="durTime">00:00</span>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-group">
+            <button class="cbtn" id="btnPrev" title="Previous ([)">⏮</button>
+            <button class="cbtn" id="btnBack5" title="-5s (←)">-5s</button>
+            <button class="cbtn cbtn-play" id="btnPlay" title="Play/Pause (Space)">▶</button>
+            <button class="cbtn" id="btnFwd5" title="+5s (→)">+5s</button>
+            <button class="cbtn" id="btnNext" title="Next (])">⏭</button>
+            <button class="cbtn" id="btnFrameBack" title="Prev frame (,)">‹|</button>
+            <button class="cbtn" id="btnFrameFwd" title="Next frame (.)">|›</button>
+          </div>
+          <div class="ctrl-group">
+            <button class="cbtn" id="btnAB" title="A-B repeat (A / B)">A–B</button>
+            <select id="speedSel" class="select select-sm" title="Speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+              <option value="2">2×</option>
+              <option value="3">3×</option>
+            </select>
+            <button class="cbtn" id="btnLoop" title="Loop (L)">Loop</button>
+            <button class="cbtn" id="btnShuffle" title="Shuffle">Shuffle</button>
+            <button class="cbtn" id="btnMute" title="Mute (M)">🔊</button>
+            <input type="range" id="volBar" min="0" max="1" step="0.02" value="1" class="vol" />
+            <button class="cbtn" id="btnPiP" title="PiP (P)">PiP</button>
+            <button class="cbtn" id="btnFull" title="Fullscreen (F)">⛶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Folders Modal -->
+    <div id="foldersModal" class="modal hidden">
+      <div class="modal-backdrop" id="foldersBackdrop"></div>
+      <div class="modal-box">
+        <div class="modal-head">
+          <strong>Library Folders</strong>
+          <button class="btn btn-sm btn-ghost" id="btnFoldersClose">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="add-root-row">
+            <input id="newRootInput" class="input" placeholder="Enter folder path to index…" />
+            <button class="btn btn-primary" id="btnAddRoot">Add</button>
+          </div>
+          <div id="rootsList" class="roots-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shortcuts Modal -->
+    <div id="shortcutsModal" class="modal hidden">
+      <div class="modal-backdrop" id="shortcutsBackdrop"></div>
+      <div class="modal-box">
+        <div class="modal-head">
+          <strong>Keyboard Shortcuts</strong>
+          <button class="btn btn-sm btn-ghost" id="btnShortcutsClose">✕</button>
+        </div>
+        <div class="modal-body shortcuts-grid">
+          <div><kbd>Space</kbd> Play / Pause</div>
+          <div><kbd>←</kbd> <kbd>→</kbd> Seek ±5s</div>
+          <div><kbd>,</kbd> <kbd>.</kbd> Frame step</div>
+          <div><kbd>[</kbd> <kbd>]</kbd> Prev / Next</div>
+          <div><kbd>A</kbd> <kbd>B</kbd> Set A–B loop</div>
+          <div><kbd>L</kbd> Loop · <kbd>M</kbd> Mute</div>
+          <div><kbd>F</kbd> Fullscreen · <kbd>P</kbd> PiP</div>
+          <div><kbd>S</kbd> Screenshot PNG</div>
+          <div><kbd>R</kbd> Rotate image</div>
+          <div><kbd>H</kbd> Favorite · <kbd>Q</kbd> Queue</div>
+          <div><kbd>/</kbd> Search · <kbd>Esc</kbd> Close</div>
+          <div><kbd>Wheel</kbd> Zoom photo</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Online URL / yt-dlp Modal -->
+    <div id="urlModal" class="modal hidden">
+      <div class="modal-backdrop" id="urlBackdrop"></div>
+      <div class="modal-box">
+        <div class="modal-head">
+          <strong>Play or Download Online Video (yt-dlp)</strong>
+          <button class="btn btn-sm btn-ghost" id="btnUrlClose">✕</button>
+        </div>
+        <div class="modal-body">
+          <input id="ytUrlInput" class="input" style="width:100%;font-family:var(--mono);margin-bottom:12px" placeholder="Paste YouTube, TikTok, X, or direct video URL…" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" id="btnYtPlay">Play Stream</button>
+            <button class="btn" id="btnYtDlVideo">Download MP4</button>
+            <button class="btn" id="btnYtDlAudio">Download MP3</button>
+          </div>
+          <div id="ytStatus" style="margin-top:10px;font-size:12px;color:#8491a7">Requires <code>yt-dlp</code> on PATH. Downloads save straight to your Downloads folder.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

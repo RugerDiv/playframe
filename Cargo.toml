@@ -1,0 +1,13 @@
+[package]
+name = "playframe"
+version = "1.0.0"
+edition = "2021"
+description = "Ultra-fast zero-dependency local media player & parallel library scanner built in Rust."
+license = "MIT"
+readme = "README.md"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
