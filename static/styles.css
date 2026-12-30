@@ -123,14 +123,55 @@ html, body {
 .card-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .card-vid-bg {
   width: 100%; height: 100%; display: grid; place-items: center;
-  background: radial-gradient(circle at 50% 40%, #1a2d4a, #070b12);
-  color: var(--accent); font-size: 30px;
+  background: radial-gradient(circle at 50% 38%, #1e3a5f, #070b12);
+  color: var(--accent);
 }
 .card-aud-bg {
   width: 100%; height: 100%; display: grid; place-items: center;
-  background: radial-gradient(circle at 50% 40%, #2a1d48, #080912);
-  color: #c4b5fd; font-size: 30px;
+  background: radial-gradient(circle at 50% 38%, #34215c, #080912);
+  color: #c4b5fd;
 }
+.card-thumb-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.card-thumb-icon.video {
+  background: linear-gradient(135deg, rgba(37,99,235,0.34), rgba(6,182,212,0.22));
+  border-color: rgba(56, 189, 248, 0.38);
+  color: #7dd3fc;
+}
+.card-thumb-icon.audio {
+  background: linear-gradient(135deg, rgba(124,58,237,0.36), rgba(56,189,248,0.18));
+  border-color: rgba(196, 181, 253, 0.38);
+  color: #ddd6fe;
+}
+.card-thumb-icon svg { width: 24px; height: 24px; display: block; }
+.card-kind-badge {
+  position: absolute; bottom: 7px; left: 7px;
+  width: 22px; height: 22px; border-radius: 6px;
+  display: grid; place-items: center;
+  background: rgba(9, 11, 16, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.card-kind-badge.video { color: #38bdf8; }
+.card-kind-badge.audio { color: #c4b5fd; }
+.card-kind-badge.image { color: #34d399; }
+.card-kind-badge svg { width: 13px; height: 13px; display: block; }
+.kind-icon {
+  width: 22px; height: 22px; border-radius: 6px;
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.kind-icon.video { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
+.kind-icon.audio { background: rgba(196, 181, 253, 0.14); color: #c4b5fd; }
+.kind-icon.image { background: rgba(52, 211, 153, 0.14); color: #34d399; }
+.kind-icon svg { width: 13px; height: 13px; display: block; }
+.q-main { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
 .card-ext {
   position: absolute; top: 7px; right: 7px;
   background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.12);
@@ -188,10 +229,12 @@ html, body {
 /* Stage */
 .stage {
   position: fixed; inset: 0; z-index: 60;
+  width: 100vw; height: 100vh; overflow: hidden;
   background: rgba(5, 7, 11, 0.98);
   display: flex; flex-direction: column;
 }
 .stage-head {
+  flex-shrink: 0;
   padding: 10px 16px; border-bottom: 1px solid var(--border);
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
 }
@@ -199,8 +242,26 @@ html, body {
 .stage-title { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-actions { display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
-.stage-body { flex: 1; display: grid; place-items: center; overflow: hidden; padding: 10px; position: relative; user-select: none; }
-.stage-body video, .stage-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+.stage-body {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 12px 68px;
+  position: relative;
+  user-select: none;
+}
+.stage-body video, .stage-body img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
 .stage-body video.cover, .stage-body img.cover { width: 100%; height: 100%; object-fit: cover; }
 
 /* Frosted-glass overlays inspired by modern native players */
@@ -255,6 +316,7 @@ html, body {
 .audio-title { font-size: 18px; font-weight: 600; text-align: center; }
 
 .controls {
+  flex-shrink: 0;
   background: rgba(12, 16, 25, 0.96);
   border-top: 1px solid var(--border);
   padding: 10px 18px 12px;

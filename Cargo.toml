@@ -1,6 +1,6 @@
 [package]
 name = "playframe"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Ultra-fast zero-dependency local media player & parallel library scanner built in Rust."
 license = "MIT"

@@ -52,6 +52,21 @@ const fmtTime = (sec) => {
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+function kindSvg(kind) {
+  if (kind === "video") {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="4"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>`;
+  }
+  if (kind === "audio") {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l12-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor" stroke="none"/><path d="m21 15-4.5-4.5L7 20"/></svg>`;
+}
+
+function kindIcon(kind) {
+  const k = kind === "video" || kind === "audio" ? kind : "image";
+  return `<span class="kind-icon ${k}" aria-hidden="true">${kindSvg(k)}</span>`;
+}
+
 function toast(msg) {
   const el = $("toast");
   el.textContent = msg;
@@ -124,7 +139,7 @@ function renderLibrary() {
     box.className = "list";
     box.innerHTML = slice.map((it, i) => `
       <div class="lrow" data-idx="${i}">
-        <span>${it.kind === "video" ? "🎬" : it.kind === "audio" ? "🎵" : "🖼️"}</span>
+        ${kindIcon(it.kind)}
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.fav ? "♥ " : ""}${esc(it.name)}</span>
         <span class="mono" style="color:#38bdf8;font-size:11px;text-transform:uppercase">${esc(it.ext)}</span>
         <span class="mono" style="text-align:right">${fmtBytes(it.size)}</span>
@@ -136,14 +151,15 @@ function renderLibrary() {
     box.className = "grid";
     box.innerHTML = slice.map((it, i) => {
       const url = `/api/stream?path=${encodeURIComponent(it.path)}`;
-      let thumb = `<div class="card-aud-bg">♪</div>`;
+      let thumb = `<div class="card-aud-bg"><div class="card-thumb-icon audio">${kindSvg("audio")}</div></div>`;
       if (it.kind === "image") thumb = `<img src="${url}" loading="lazy" decoding="async" alt="" />`;
-      else if (it.kind === "video") thumb = `<div class="card-vid-bg">▶</div>`;
+      else if (it.kind === "video") thumb = `<div class="card-vid-bg"><div class="card-thumb-icon video">${kindSvg("video")}</div></div>`;
       return `
         <div class="card" data-idx="${i}">
           <div class="card-thumb">
             ${thumb}
             ${it.fav ? '<span class="card-fav-dot">♥</span>' : ""}
+            <span class="card-kind-badge ${it.kind}" title="${it.kind}">${kindSvg(it.kind)}</span>
             <span class="card-ext">${esc(it.ext)}</span>
             <div class="card-hover">
               <button class="hbtn" data-qadd="${i}" title="Add to Queue">+Q</button>
@@ -196,7 +212,10 @@ function renderQueue() {
   }
   el.innerHTML = S.queue.map((it, i) => `
     <div class="q-item" data-qplay="${i}">
-      <span class="q-name" title="${esc(it.name)}">${esc(it.name)}</span>
+      <div class="q-main">
+        ${kindIcon(it.kind)}
+        <span class="q-name" title="${esc(it.name)}">${esc(it.name)}</span>
+      </div>
       <button class="btn btn-sm btn-ghost" data-qrm="${i}">✕</button>
     </div>
   `).join("");
