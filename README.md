@@ -86,15 +86,27 @@ Plays local files, online video via **yt-dlp**, music with three live visualizer
 
 ## Benchmarks
 
-Measured locally on Windows 11 with **4,401 indexed media files** across `Videos`, `Downloads`, `Pictures`, `Music`, and `Desktop`:
+Tested on Windows 11 (NVMe SSD, warm OS cache, NTFS hardlinks across 24 folders, isolated port `8799`).
 
-| Metric | PlayFrame (Rust std) | Typical Electron Media App |
-| :--- | :---: | :---: |
-| **Release binary** | **~440 KB** | 120–250 MB |
-| **External Rust crates** | **0** | 100+ |
-| **Cold scan (4,401 files)** | **153 ms** | 2,000–8,000 ms |
-| **Backend memory** | **~13.5 MB** | 300–1,200+ MB |
-| **Release compile time** | **~4.1 s** | 30–120 s |
+<p align="center">
+  <img src="assets/benchmark.png" width="900" alt="PlayFrame v1.1.0 sandbox benchmark from 1,204 to 144,144 files" />
+</p>
+
+| Metric | PlayFrame v1.1.0 (Rust std) |
+| :--- | :---: |
+| **Release binary** | `506.5 KB` (`518,656` B, with `.ico`) |
+| **External Rust crates** | `0` |
+| **Clean release build** | `4.44 s` |
+| **Cold scan (4,401 real files, v1.0.0)** | `153 ms` |
+
+### Scale Stress Test (`1,204` to `144,144` files)
+
+| Files | Vid / Img / Aud | Scan | `/api/library` | Payload | First Card | Private RAM | Working Set |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1,204` | `513 / 605 / 86` | `1 ms` | `2.9 ms` | `0.46 MB` | `110.4 ms` | `3.68 MB` | `10.84 MB` |
+| `9,421` | `4,035 / 4,713 / 673` | `7 ms` | `45.5 ms` | `3.63 MB` | `115.8 ms` | `9.75 MB` | `15.51 MB` |
+| `61,796` | `26,481 / 30,901 / 4,414` | `31 ms` | `113.2 ms` | `23.81 MB` | `256.6 ms` | `34.52 MB` | `41.19 MB` |
+| **`144,144`** | `61,773 / 72,075 / 10,296` | **`89 ms`** | `288.2 ms` | `55.55 MB` | `878.8 ms` | `92.12 MB` | `82.11 MB` |
 
 ---
 
