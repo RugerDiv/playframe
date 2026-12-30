@@ -151,9 +151,11 @@ function renderLibrary() {
     box.className = "grid";
     box.innerHTML = slice.map((it, i) => {
       const url = `/api/stream?path=${encodeURIComponent(it.path)}`;
-      let thumb = `<div class="card-aud-bg"><div class="card-thumb-icon audio">${kindSvg("audio")}</div></div>`;
-      if (it.kind === "image") thumb = `<img src="${url}" loading="lazy" decoding="async" alt="" />`;
-      else if (it.kind === "video") thumb = `<div class="card-vid-bg"><div class="card-thumb-icon video">${kindSvg("video")}</div></div>`;
+      let thumb = it.kind === "image"
+        ? `<img src="${url}" loading="lazy" decoding="async" alt="" />`
+        : it.kind === "video"
+          ? `<div class="card-vid-bg"><div class="card-thumb-icon video">${kindSvg("video")}</div><img class="card-vid-thumb" src="/api/thumb?path=${encodeURIComponent(it.path)}" loading="lazy" decoding="async" alt="" onerror="this.remove()" /></div>`
+          : `<div class="card-aud-bg"><div class="card-thumb-icon audio">${kindSvg("audio")}</div></div>`;
       return `
         <div class="card" data-idx="${i}">
           <div class="card-thumb">
@@ -312,9 +314,9 @@ function openItem(it, idx, forceTranscode = false) {
   $("stagePath").textContent = `${it.path}  ·  ${fmtBytes(it.size || 0)}`;
   $("btnFav").textContent = it.fav ? "♥" : "♡";
   $("btnTranscode").classList.toggle("active", forceTranscode);
-  $("btnTranscode").classList.toggle("hidden", it.kind !== "video");
+  $("btnTranscode").classList.toggle("hidden", it.kind !== "video" || Boolean(it.remoteUrl));
   $("btnShot").classList.toggle("hidden", it.kind !== "video");
-  $("btnSaveClip").classList.toggle("hidden", it.kind !== "video");
+  $("btnSaveClip").classList.toggle("hidden", it.kind !== "video" || Boolean(it.remoteUrl));
   $("btnRotate").classList.toggle("hidden", it.kind !== "image");
   $("btnZoomReset").classList.toggle("hidden", it.kind !== "image");
   $("btnMirror").classList.toggle("hidden", it.kind === "audio");
@@ -345,7 +347,9 @@ function openItem(it, idx, forceTranscode = false) {
       }, { once: true });
     }
     v.play().catch(() => {
-      if (!forceTranscode) {
+      if (it.remoteUrl) {
+        toast("Stream failed to play — try Download MP4.");
+      } else if (!forceTranscode) {
         toast("Switching to FFmpeg live transcode…");
         openItem(it, idx, true);
       }

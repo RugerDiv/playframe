@@ -2,6 +2,18 @@
 
 All notable changes to PlayFrame are documented in this file.
 
+## [1.2.0] - 2026-12-31
+
+### Added
+- Cached video preview thumbnails via `GET /api/thumb` using `ffmpeg` (420 px JPEG, max 3 concurrent jobs, stored in system temp dir, falls back to video icon when unavailable).
+- Proxied online streaming via `GET /api/ytdlp/stream` so `yt-dlp` handles cookies, referers, and site challenges (fixes blank playback on TikTok and similar sites).
+- Full Linux support: XDG data directory lookup (`$XDG_DATA_HOME/playframe`, `~/.local/share/playframe`), safe Trash via `gio trash` / `trash-put`, PNG app icons (`assets/icon-256.png`, `assets/icon-512.png`), `scripts/install-linux.sh`, and `scripts/uninstall-linux.sh`.
+- Standalone desktop app-window launch mode (`--app=` with dedicated profile, no tabs or URL bar) in both `scripts/launcher.rs` (Windows) and `scripts/install-linux.sh` (Linux).
+
+### Fixed
+- Fixed TikTok / online `yt-dlp` streams showing a black frame and looping retries when direct CDN URLs required headers or cookies.
+- Fixed video cards showing no frame preview in the library grid.
+
 ## [1.1.0] - 2026-12-31
 
 ### Added

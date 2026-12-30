@@ -127,6 +127,24 @@ cargo build --release
 
 Open **`http://127.0.0.1:8788`** (override with `PLAYFRAME_PORT=9000`).
 
+### Linux Install
+
+```bash
+git clone https://github.com/RugerDiv/playframe.git
+cd playframe
+bash scripts/install-linux.sh
+```
+
+Installs `playframe` and `playframe-app` to `~/.local/bin`, static assets to `~/.local/share/playframe`, hicolor icons (`svg`, `256`, `512`), and a **PlayFrame** desktop menu entry (`playframe.desktop`). No `sudo` required.
+
+Optional packages (for video thumbnails, transcoding, clip export, and online URLs):
+
+- **Ubuntu / Debian:** `sudo apt install ffmpeg yt-dlp`
+- **Arch Linux:** `sudo pacman -S ffmpeg yt-dlp`
+- **Fedora:** `sudo dnf install ffmpeg yt-dlp`
+
+Run `playframe-app` (or launch **PlayFrame** from your app menu) to start the server and open the browser. Uninstall with `bash scripts/uninstall-linux.sh`.
+
 ---
 
 ## Keyboard Shortcuts

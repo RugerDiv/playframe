@@ -4,8 +4,8 @@ use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::TcpStream;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, UNIX_EPOCH};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -98,6 +98,17 @@ fn url_decode(s: &str) -> String {
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+fn url_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 2);
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{:02X}", b)),
+        }
+    }
+    out
 }
 
 fn parse_query(qs: &str) -> HashMap<String, String> {
@@ -250,6 +261,108 @@ fn serve_media_range(stream: &mut TcpStream, target: &Path, range_hdr: Option<&s
     let _ = stream.flush();
 }
 
+fn fnv1a_hex(s: &str) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in s.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    format!("{:016x}", h)
+}
+
+static THUMB_SLOTS: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
+struct ThumbGuard;
+impl ThumbGuard {
+    fn acquire() -> Self {
+        let mut count = THUMB_SLOTS.0.lock().unwrap();
+        while *count >= 3 {
+            count = THUMB_SLOTS.1.wait(count).unwrap();
+        }
+        *count += 1;
+        Self
+    }
+}
+impl Drop for ThumbGuard {
+    fn drop(&mut self) {
+        let mut count = THUMB_SLOTS.0.lock().unwrap();
+        *count = count.saturating_sub(1);
+        THUMB_SLOTS.1.notify_one();
+    }
+}
+
+fn serve_video_thumb(stream: &mut TcpStream, target: &Path) {
+    let meta = match fs::metadata(target) {
+        Ok(m) if m.is_file() => m,
+        _ => return write_json(stream, 404, r#"{"error":"File not found"}"#),
+    };
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let key = fnv1a_hex(&format!("{}|{}|{}", target.to_string_lossy(), meta.len(), mtime));
+    let cache_dir = std::env::temp_dir().join("playframe_thumbs");
+    let _ = fs::create_dir_all(&cache_dir);
+    let cache_file = cache_dir.join(format!("{}.jpg", key));
+
+    if let Ok(bytes) = fs::read(&cache_file) {
+        if !bytes.is_empty() {
+            let hdr = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\nCache-Control: public, max-age=86400\r\nConnection: close\r\n\r\n",
+                bytes.len()
+            );
+            let _ = stream.write_all(hdr.as_bytes());
+            let _ = stream.write_all(&bytes);
+            let _ = stream.flush();
+            return;
+        }
+    }
+
+    let _guard = ThumbGuard::acquire();
+    let tmp_file = cache_dir.join(format!("{}.{}.tmp.jpg", key, std::process::id()));
+    let mut generated = false;
+    for seek in ["0.5", "0"] {
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args(["-y", "-hide_banner", "-loglevel", "error", "-ss", seek, "-i"])
+            .arg(target)
+            .args([
+                "-frames:v", "1",
+                "-vf", "scale='min(420,iw)':-2",
+                "-q:v", "5",
+            ])
+            .arg(&tmp_file)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        cmd.creation_flags(crate::platform::CREATE_NO_WINDOW);
+        if let Ok(status) = cmd.status() {
+            if status.success() && tmp_file.is_file() {
+                if fs::metadata(&tmp_file).map(|m| m.len() > 0).unwrap_or(false) {
+                    generated = true;
+                    break;
+                }
+            }
+        }
+    }
+    if generated {
+        let _ = fs::rename(&tmp_file, &cache_file);
+        if let Ok(bytes) = fs::read(&cache_file) {
+            let hdr = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {}\r\nCache-Control: public, max-age=86400\r\nConnection: close\r\n\r\n",
+                bytes.len()
+            );
+            let _ = stream.write_all(hdr.as_bytes());
+            let _ = stream.write_all(&bytes);
+            let _ = stream.flush();
+            return;
+        }
+    }
+    let _ = fs::remove_file(&tmp_file);
+    write_json(stream, 404, r#"{"error":"Thumbnail unavailable"}"#);
+}
+
 fn serve_transcoded(stream: &mut TcpStream, target: &Path, start_sec: f64) {
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-hide_banner", "-loglevel", "error"]);
@@ -290,6 +403,64 @@ fn serve_transcoded(stream: &mut TcpStream, target: &Path, start_sec: f64) {
                     if stream.write_all(&buf[..n]).is_err() {
                         break;
                     }
+                }
+            }
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn serve_ytdlp_stream(stream: &mut TcpStream, url: &str) {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return write_json(stream, 400, r#"{"error":"Enter a valid http(s) URL"}"#);
+    }
+    let fmt = "best[vcodec^=h264][acodec!=none][ext=mp4]/best[vcodec^=avc1][acodec!=none][ext=mp4]/best[vcodec!=none][acodec!=none][ext=mp4]/best[ext=mp4]/best";
+    let mut cmd = Command::new("yt-dlp");
+    cmd.args(["--no-playlist", "--no-part", "--no-warnings", "-q", "-f", fmt, "-o", "-", url])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    cmd.creation_flags(crate::platform::CREATE_NO_WINDOW);
+
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(_) => {
+            return write_json(stream, 500, r#"{"error":"yt-dlp not found on PATH"}"#);
+        }
+    };
+    let mut stdout = match child.stdout.take() {
+        Some(s) => s,
+        None => {
+            let _ = child.kill();
+            let _ = child.wait();
+            return write_json(stream, 500, r#"{"error":"Failed to open yt-dlp stdout"}"#);
+        }
+    };
+
+    // Wait for the first chunk before sending HTTP 200 so failures return a clean JSON error.
+    let mut buf = [0u8; 32768];
+    let first_n = match stdout.read(&mut buf) {
+        Ok(n) if n > 0 => n,
+        _ => {
+            let _ = child.kill();
+            let _ = child.wait();
+            return write_json(stream, 502, r#"{"error":"yt-dlp returned an empty stream"}"#);
+        }
+    };
+
+    let hdr = "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
+    if stream.write_all(hdr.as_bytes()).is_err() || stream.write_all(&buf[..first_n]).is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+        return;
+    }
+    loop {
+        match stdout.read(&mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => {
+                if stream.write_all(&buf[..n]).is_err() {
+                    break;
                 }
             }
         }
@@ -417,6 +588,13 @@ pub fn handle_client(stream: TcpStream, state: Arc<AppState>) {
                     Err(e) => write_json(&mut out, 400, &format!(r#"{{"error":{}}}"#, json_escape(&e))),
                 }
             }
+            "/api/thumb" => {
+                let raw = qs.get("path").map(|s| s.as_str()).unwrap_or("");
+                match normalize_path(raw) {
+                    Ok(p) if p.is_file() => serve_video_thumb(&mut out, &p),
+                    _ => write_json(&mut out, 404, r#"{"error":"File not found"}"#),
+                }
+            }
             "/api/transcode" => {
                 let raw = qs.get("path").map(|s| s.as_str()).unwrap_or("");
                 let start = qs.get("t").and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
@@ -424,6 +602,10 @@ pub fn handle_client(stream: TcpStream, state: Arc<AppState>) {
                     Ok(p) if p.is_file() => serve_transcoded(&mut out, &p, start),
                     _ => write_json(&mut out, 404, r#"{"error":"File not found"}"#),
                 }
+            }
+            "/api/ytdlp/stream" => {
+                let url = qs.get("url").map(|s| s.as_str()).unwrap_or("");
+                serve_ytdlp_stream(&mut out, url);
             }
             _ => {
                 let rel = if route == "/" { "index.html" } else { route.trim_start_matches('/') };
@@ -585,28 +767,23 @@ pub fn handle_client(stream: TcpStream, state: Arc<AppState>) {
                 if !(url.starts_with("http://") || url.starts_with("https://")) {
                     return write_json(&mut out, 400, r#"{"error":"Enter a valid http(s) URL"}"#);
                 }
+                let fmt = "best[vcodec^=h264][acodec!=none][ext=mp4]/best[vcodec^=avc1][acodec!=none][ext=mp4]/best[vcodec!=none][acodec!=none][ext=mp4]/best[ext=mp4]/best";
                 let mut cmd = Command::new("yt-dlp");
-                cmd.args(["--no-playlist", "-f", "best[ext=mp4]/best", "-g", "--get-title", &url]);
+                cmd.args(["--no-playlist", "--no-warnings", "-f", fmt, "--get-title", &url]);
                 #[cfg(windows)]
                 cmd.creation_flags(crate::platform::CREATE_NO_WINDOW);
                 match cmd.output() {
                     Ok(o) if o.status.success() => {
-                        let lines: Vec<&str> = std::str::from_utf8(&o.stdout)
+                        let title = std::str::from_utf8(&o.stdout)
                             .unwrap_or("")
                             .lines()
-                            .filter(|l| !l.trim().is_empty())
-                            .collect();
-                        let (title, stream_url) = if lines.len() >= 2 {
-                            (lines[0], lines[1])
-                        } else if let Some(first) = lines.first() {
-                            ("Online Video", *first)
-                        } else {
-                            return write_json(&mut out, 500, r#"{"error":"yt-dlp returned no playable stream"}"#);
-                        };
+                            .find(|l| !l.trim().is_empty())
+                            .unwrap_or("Online Video");
+                        let proxy_url = format!("/api/ytdlp/stream?url={}", url_encode(&url));
                         write_json(
                             &mut out,
                             200,
-                            &format!(r#"{{"ok":true,"title":{},"url":{}}}"#, json_escape(title), json_escape(stream_url)),
+                            &format!(r#"{{"ok":true,"title":{},"url":{}}}"#, json_escape(title), json_escape(&proxy_url)),
                         );
                     }
                     Ok(o) => {

@@ -31,6 +31,18 @@ fn locate_base_dir() -> PathBuf {
             }
         }
     }
+    if let Some(xdg_data) = env::var_os("XDG_DATA_HOME") {
+        let p = PathBuf::from(xdg_data).join("playframe");
+        if p.join("static").join("index.html").exists() {
+            return p;
+        }
+    }
+    if let Some(home) = env::var_os("HOME") {
+        let p = PathBuf::from(home).join(".local").join("share").join("playframe");
+        if p.join("static").join("index.html").exists() {
+            return p;
+        }
+    }
     PathBuf::from(".")
 }
 

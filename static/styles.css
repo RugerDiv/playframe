@@ -122,9 +122,13 @@ html, body {
 }
 .card-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .card-vid-bg {
-  width: 100%; height: 100%; display: grid; place-items: center;
+  width: 100%; height: 100%; display: grid; place-items: center; position: relative;
   background: radial-gradient(circle at 50% 38%, #1e3a5f, #070b12);
   color: var(--accent);
+}
+.card-vid-thumb {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: 1; display: block;
 }
 .card-aud-bg {
   width: 100%; height: 100%; display: grid; place-items: center;
@@ -150,7 +154,7 @@ html, body {
 }
 .card-thumb-icon svg { width: 24px; height: 24px; display: block; }
 .card-kind-badge {
-  position: absolute; bottom: 7px; left: 7px;
+  position: absolute; bottom: 7px; left: 7px; z-index: 2;
   width: 22px; height: 22px; border-radius: 6px;
   display: grid; place-items: center;
   background: rgba(9, 11, 16, 0.82);
@@ -173,12 +177,12 @@ html, body {
 .kind-icon svg { width: 13px; height: 13px; display: block; }
 .q-main { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
 .card-ext {
-  position: absolute; top: 7px; right: 7px;
+  position: absolute; top: 7px; right: 7px; z-index: 2;
   background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.12);
   padding: 2px 6px; border-radius: 5px; font-size: 10px; font-family: var(--mono); text-transform: uppercase;
 }
 .card-hover {
-  position: absolute; inset: auto 6px 6px 6px;
+  position: absolute; inset: auto 6px 6px 6px; z-index: 2;
   display: flex; gap: 4px; justify-content: flex-end;
   opacity: 0; transition: opacity 0.14s;
 }
@@ -188,7 +192,7 @@ html, body {
   color: var(--text); border-radius: 6px; padding: 3px 7px; font-size: 11px; cursor: pointer;
 }
 .hbtn:hover { background: var(--accent-solid); border-color: var(--accent-solid); }
-.card-fav-dot { position: absolute; top: 7px; left: 7px; color: #f43f5e; font-size: 13px; }
+.card-fav-dot { position: absolute; top: 7px; left: 7px; z-index: 2; color: #f43f5e; font-size: 13px; }
 .card-info { padding: 8px 10px; }
 .card-name { font-size: 12.2px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-meta { display: flex; justify-content: space-between; font-size: 10.8px; color: var(--muted); font-family: var(--mono); margin-top: 3px; }

@@ -3,7 +3,7 @@
 use std::env;
 use std::net::{SocketAddr, TcpStream};
 use std::os::windows::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
 use std::time::Duration;
@@ -29,6 +29,22 @@ fn url_encode(s: &str) -> String {
     out
 }
 
+fn find_app_browser() -> Option<PathBuf> {
+    let candidates = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    ];
+    for c in candidates {
+        let p = PathBuf::from(c);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    None
+}
+
 fn main() {
     if !is_listening() && Path::new(SERVER_EXE).is_file() {
         let _ = Command::new(SERVER_EXE)
@@ -47,6 +63,20 @@ fn main() {
         Some(p) if !p.is_empty() => format!("http://{}/?open={}", ADDR, url_encode(&p)),
         _ => format!("http://{}", ADDR),
     };
+
+    if let Some(browser) = find_app_browser() {
+        let mut cmd = Command::new(browser);
+        cmd.arg(format!("--app={}", url))
+            .arg("--window-size=1280,820")
+            .arg("--disable-features=Translate");
+        if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
+            let profile = PathBuf::from(local_app_data).join("PlayFrame").join("window");
+            cmd.arg(format!("--user-data-dir={}", profile.display()));
+        }
+        if cmd.spawn().is_ok() {
+            return;
+        }
+    }
 
     let _ = Command::new("cmd")
         .args(["/C", "start", "", &url])

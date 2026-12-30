@@ -59,7 +59,21 @@ pub fn trash_file(path: &Path) -> Result<(), String> {
         }
         return Ok(());
     }
-    #[cfg(not(windows))]
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Ok(s) = Command::new("gio").args(["trash", "--"]).arg(path).status() {
+            if s.success() {
+                return Ok(());
+            }
+        }
+        if let Ok(s) = Command::new("trash-put").arg(path).status() {
+            if s.success() {
+                return Ok(());
+            }
+        }
+        std::fs::remove_file(path).map_err(|e| e.to_string())
+    }
+    #[cfg(target_os = "macos")]
     {
         std::fs::remove_file(path).map_err(|e| e.to_string())
     }
